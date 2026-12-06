@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>个人记录 - 刘睿阳</title>
+    <style>
+        :root {
+            --bg: #0f0f0f;
+            --card: #1a1a1a;
+            --text: #e0e0e0;
+            --accent: #4a9eff;
+            --border: #333;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            padding: 20px;
+        }
+        header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        h1 { color: var(--accent); }
+        nav {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+        nav button {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid var(--border);
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        nav button.active, nav button:hover {
+            background: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+        .section { display: none; max-width: 800px; margin: 0 auto; }
+        .section.active { display: block; }
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        input, textarea, button.action {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            background: #2a2a2a;
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+        }
+        button.action {
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+            cursor: pointer;
+            width: auto;
+            padding: 10px 20px;
+        }
+        .item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .item:last-child { border-bottom: none; }
+        .delete { color: #ff6b6b; cursor: pointer; }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>个人记录空间</h1>
+        <p>日记 · 待办 · 目标</p>
+    </header>
+    <nav>
+        <button class="active" data-tab="diary">日记</button>
+        <button data-tab="todo">待办</button>
+        <button data-tab="goals">目标</button>
+    </nav>
+
+    <div id="diary" class="section active">
+        <div class="card">
+            <h2>写日记</h2>
+            <textarea id="diaryInput" rows="6" placeholder="今天发生了什么..."></textarea>
+            <button class="action" onclick="saveDiary()">保存日记</button>
+        </div>
+        <div id="diaryList"></div>
+    </div>
+
+    <div id="todo" class="section">
+        <div class="card">
+            <h2>添加待办</h2>
+            <input id="todoInput" placeholder="输入待办事项">
+            <button class="action" onclick="addTodo()">添加</button>
+        </div>
+        <div id="todoList"></div>
+    </div>
+
+    <div id="goals" class="section">
+        <div class="card">
+            <h2>设定目标</h2>
+            <input id="goalInput" placeholder="输入目标">
+            <button class="action" onclick="addGoal()">添加目标</button>
+        </div>
+        <div id="goalList"></div>
+    </div>
+
+    <script>
+        // Tab switching
+        document.querySelectorAll('nav button').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+                btn.classList.add('active');
+                document.getElementById(btn.dataset.tab).classList.add('active');
+            });
+        });
+
+        // Data storage
+        function getData(key) {
+            return JSON.parse(localStorage.getItem(key) || '[]');
+        }
+        function setData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+        }
+
+        // Diary
+        function saveDiary() {
+            const text = document.getElementById('diaryInput').value.trim();
+            if (!text) return;
+            const diaries = getData('diaries');
+            diaries.unshift({ text, date: new Date().toLocaleString() });
+            setData('diaries', diaries);
+            document.getElementById('diaryInput').value = '';
+            renderDiaries();
+        }
+        function renderDiaries() {
+            const list = document.getElementById('diaryList');
+            const diaries = getData('diaries');
+            list.innerHTML = diaries.map((d, i) => `
+                <div class="card item">
+                    <div>
+                        <small>${d.date}</small>
+                        <p>${d.text.replace(/\n/g, '<br>')}</p>
+                    </div>
+                    <span class="delete" onclick="deleteDiary(${i})">删除</span>
+                </div>
+            `).join('');
+        }
+        function deleteDiary(i) {
+            const diaries = getData('diaries');
+            diaries.splice(i, 1);
+            setData('diaries', diaries);
+            renderDiaries();
+        }
+
+        // Todo
+        function addTodo() {
+            const text = document.getElementById('todoInput').value.trim();
+            if (!text) return;
+            const todos = getData('todos');
+            todos.push({ text, done: false });
+            setData('todos', todos);
+            document.getElementById('todoInput').value = '';
+            renderTodos();
+        }
+        function renderTodos() {
+            const list = document.getElementById('todoList');
+            const todos = getData('todos');
+            list.innerHTML = todos.map((t, i) => `
+                <div class="card item">
+                    <label style="flex:1">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${i})">
+                        <span style="${t.done ? 'text-decoration:line-through;opacity:0.6' : ''}">${t.text}</span>
+                    </label>
+                    <span class="delete" onclick="deleteTodo(${i})">删除</span>
+                </div>
+            `).join('');
+        }
+        function toggleTodo(i) {
+            const todos = getData('todos');
+            todos[i].done = !todos[i].done;
+            setData('todos', todos);
+            renderTodos();
+        }
+        function deleteTodo(i) {
+            const todos = getData('todos');
+            todos.splice(i, 1);
+            setData('todos', todos);
+            renderTodos();
+        }
+
+        // Goals
+        function addGoal() {
+            const text = document.getElementById('goalInput').value.trim();
+            if (!text) return;
+            const goals = getData('goals');
+            goals.push({ text, progress: 0 });
+            setData('goals', goals);
+            document.getElementById('goalInput').value = '';
+            renderGoals();
+        }
+        function renderGoals() {
+            const list = document.getElementById('goalList');
+            const goals = getData('goals');
+            list.innerHTML = goals.map((g, i) => `
+                <div class="card item">
+                    <div style="flex:1">
+                        <p>${g.text}</p>
+                        <small>进度: ${g.progress}%</small>
+                        <input type="range" min="0" max="100" value="${g.progress}" onchange="updateGoal(${i}, this.value)">
+                    </div>
+                    <span class="delete" onclick="deleteGoal(${i})">删除</span>
+                </div>
+            `).join('');
+        }
+        function updateGoal(i, val) {
+            const goals = getData('goals');
+            goals[i].progress = parseInt(val);
+            setData('goals', goals);
+            renderGoals();
+        }
+        function deleteGoal(i) {
+            const goals = getData('goals');
+            goals.splice(i, 1);
+            setData('goals', goals);
+            renderGoals();
+        }
+
+        // Initial render
+        renderDiaries();
+        renderTodos();
+        renderGoals();
+    </script>
+</body>
+</html>
